@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import typer
 
-from cadcheck.config import Config, load_class_overrides, load_config
+from cadcheck.config import Config, config_dir, load_class_overrides, load_config
 from cadcheck.decide.base import Decider, RulesDecider
+from cadcheck.decide.fusion import Calibration, FusionDecider
 from cadcheck.io.adapter import discover, load_assembly, load_mask_ids, load_parts
 from cadcheck.logutil import setup_logging
 from cadcheck.mask.classes import assign_classes
@@ -16,6 +18,7 @@ from cadcheck.outputs import write_outputs
 from cadcheck.pipeline import analyse, default_tag
 from cadcheck.render.overlay import legend_text
 
+log = logging.getLogger("cadcheck")
 app = typer.Typer(add_completion=False, no_args_is_help=True, help="CAD-vs-real part presence checker")
 
 
@@ -55,8 +58,52 @@ def inspect(
     typer.echo(f"visible: {len(parts) - nv}   not visible in this view: {nv}")
 
 
-def _pick_decider(cfg: Config, rules: bool) -> Decider:
-    return RulesDecider(cfg.rules)
+def _pick_decider(cfg: Config, rules: bool, calibration: Path | None = None) -> Decider:
+    cal_path = calibration or config_dir() / "calibration.json"
+    if rules:
+        return RulesDecider(cfg.rules)
+    if not cal_path.exists():
+        log.warning("no calibration file at %s; using the hand-set rule fallback", cal_path)
+        return RulesDecider(cfg.rules)
+    return FusionDecider(Calibration.load(cal_path), cfg.rules)
+
+
+@app.command("calibrate")
+def calibrate_cmd(
+    case: list[Path] = typer.Option(..., "--case", help="Case directories to generate synthetic defects from"),
+    out: Path = typer.Option(Path("configs/calibration.json"), "--out"),
+    config: Path | None = typer.Option(None, "--config"),
+    verbose: bool = typer.Option(False, "--verbose", "-v"),
+) -> None:
+    """Fit the evidence-fusion model and conformal thresholds on synthetic defects."""
+    from cadcheck.eval.benchmark import run_calibration
+
+    setup_logging(verbose)
+    cal = run_calibration(list(case), load_config(config))
+    cal.save(out)
+    typer.echo(f"wrote {out}")
+    for cls, v in cal.meta["out_of_fold"].items():
+        typer.echo(
+            f"  {cls:15s} tau=({v['tau_lo']:.3f}, {v['tau_hi']:.3f}) out-of-fold: missed-absent "
+            f"{v['missed_absent']:.3f} false-alarm {v['false_alarm']:.3f} uncertain {v['uncertain']:.3f} (n={v['n']})"
+        )
+
+
+@app.command()
+def benchmark(
+    case: list[Path] = typer.Option(..., "--case", help="Case directories (at least two for LOAO)"),
+    out: Path = typer.Option(Path("runs/benchmark"), "--out"),
+    config: Path | None = typer.Option(None, "--config"),
+    verbose: bool = typer.Option(False, "--verbose", "-v"),
+) -> None:
+    """Leave-one-assembly-out evaluation: calibrate on the other cases, test on the held-out one."""
+    from cadcheck.eval.benchmark import loao
+
+    setup_logging(verbose)
+    if len(case) < 2:
+        raise typer.BadParameter("need at least two --case directories")
+    loao(list(case), load_config(config), out)
+    typer.echo((out / "loao_summary.md").read_text(encoding="utf-8"))
 
 
 @app.command()
@@ -71,6 +118,7 @@ def run(
     config: Path | None = typer.Option(None, "--config", help="YAML merged over configs/default.yaml"),
     no_register: bool = typer.Option(False, "--no-register", help="Skip registration (identity transform)"),
     rules: bool = typer.Option(False, "--rules", help="Force the hand-set rule fallback"),
+    calibration: Path | None = typer.Option(None, "--calibration", help="calibration.json (default: configs/)"),
     verbose: bool = typer.Option(False, "--verbose", "-v"),
 ) -> None:
     """Check every visible part of the assembly in one or more photos."""
@@ -87,7 +135,7 @@ def run(
         raise typer.BadParameter("give --case, or all of --mask, --json and --real")
     if tag is not None and len(real) > 1:
         raise typer.BadParameter("--tag only works with a single --real")
-    decider = _pick_decider(cfg, rules)
+    decider = _pick_decider(cfg, rules, calibration)
     for rp in real:
         asm = load_assembly(mask, json_path, rp, cad, cfg.ingest.aspect_tolerance)
         t = tag or default_tag(rp, root if root is not None else rp.parent)

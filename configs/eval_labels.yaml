@@ -1,0 +1,11 @@
+# Ground truth for the provided photos, used only by `cadcheck benchmark` (never by calibration).
+# Keys: case directory name -> photo file name -> stencil ids.
+# Every visible part not listed as absent or ambiguous is present.
+# Source: pixel-diffing the TestImages against BG_00.png and inspecting the case-2 photo (docs/DATA_FINDINGS.md).
+AI_sample_CAD:
+  BG_00.png: {absent: [], ambiguous: []}
+  BG_00_TestImage.png: {absent: [24, 10], ambiguous: []}
+  BG_00_TestImage2.png: {absent: [], ambiguous: [], displaced: [24, 10]}
+  BG_00_TestImage3.png: {absent: [25], ambiguous: [7]}
+TestCase2:
+  BG_00.png: {absent: [30, 31], ambiguous: []}
