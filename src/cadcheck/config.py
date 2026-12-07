@@ -124,6 +124,9 @@ class PhotometricCfg(_Strict):
 class RemovalCfg(_Strict):
     dilate_frac: float
     flat_offset_levels: int
+    degrade_blur_frac: float
+    hole_radius_frac: tuple[float, float]
+    hole_darkening: tuple[float, float]
 
 
 class DisplacementCfg(_Strict):
@@ -136,7 +139,10 @@ class CalibrationCfg(_Strict):
     variants_per_part: int
     logreg_c: float
     min_class_samples: int
-    conformal_holdout_frac: float
+    cv_folds: int
+    min_class_oof: int
+    ood_d2: float
+    envelope_ridge: float
     photometric: PhotometricCfg
     removal: RemovalCfg
     displacement: DisplacementCfg

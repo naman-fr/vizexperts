@@ -130,10 +130,17 @@ decision:
 calibration:
   seed: 7
   # Synthetic variants generated per verified-present part.
-  variants_per_part: 24
+  variants_per_part: 36
   logreg_c: 0.5
   min_class_samples: 40
-  conformal_holdout_frac: 0.4
+  # Cross-conformal folds over seed parts, and the minimum out-of-fold absent samples for a class to get
+  # its own thresholds (it needs half as many present samples).
+  cv_folds: 5
+  min_class_oof: 20
+  # Out-of-distribution guard: a part whose evidence has squared Mahalanobis distance above ood_d2 from its
+  # class's calibration samples is UNCERTAIN (20.5 = chi-square 0.999 quantile, 5 features).
+  ood_d2: 20.5
+  envelope_ridge: 0.1
   photometric:
     gamma: [0.75, 1.35]
     wb_gain: [0.9, 1.1]
@@ -142,6 +149,9 @@ calibration:
   removal:
     dilate_frac: 0.12
     flat_offset_levels: 6
+    degrade_blur_frac: 0.04
+    hole_radius_frac: [0.4, 0.7]
+    hole_darkening: [15.0, 60.0]
   displacement:
     min_frac: 0.3
     max_frac: 1.5
