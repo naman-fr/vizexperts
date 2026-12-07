@@ -66,7 +66,7 @@ flowchart LR
    translation ECC, a similarity fit to per-part snaps) each have to improve the parts' edge fit by a margin or
    they are rejected and logged.
 4. **Evidence.** Per part, around its expected place: how well its outline matches photo edges (with a small
-   local search), how bright it is against a surrounding ring, and how textured it is. CAD and photo pixels are
+   local search), how bright it is against a surrounding ring (whole part and its centre), and how textured it is. CAD and photo pixels are
    never compared directly; their colours and materials have nothing in common.
 5. **Decide.** A logistic model per part class gives P(absent). Two thresholds from conformal calibration on
    synthetic defects give `ABSENT` above, `PRESENT` below, and `UNCERTAIN` in between. Parts of a class the model
