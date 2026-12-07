@@ -1,5 +1,7 @@
 # CADCheck
 
+[![ci](https://github.com/naman-fr/vizexperts/actions/workflows/ci.yml/badge.svg)](https://github.com/naman-fr/vizexperts/actions/workflows/ci.yml)
+
 Checks a photo of an assembled product against its CAD: for every part in the CAD part list it says whether the
 part is **present**, **absent**, **uncertain**, or **not visible from this camera view**, and draws the result on
 both the photo and the CAD render.
@@ -8,6 +10,22 @@ Runs on CPU in about 3 s for a 12 MP photo, with no network access and no GPU.
 
 This repository solves **Problem 1: is every part present?** A design note on extending it to position and size
 checks is in [docs/ARCHITECTURE_P2.md](docs/ARCHITECTURE_P2.md).
+
+![Case 2: CAD render (left) and photo (right). The two missing top bolts are filled red, present bolts outlined green](docs/images/case2_side_by_side.jpg)
+
+*Case 2: the two top cover bolts (30, 31) are missing in the photo and are marked red on both the CAD render and
+the photo; the bolts that are there are outlined green. 24 of the 32 listed parts are hidden from this camera and
+are reported as not visible instead of being guessed.*
+
+**At a glance** (5 provided photos, 5 truly missing parts): 4 found, 1 flagged for review, **0 wrong calls**
+(no present part called missing, no missing part called present), about 3 s per 12 MP photo on CPU.
+Same result when calibrated on one assembly and tested on the other.
+
+<details><summary>Case 1, TestImage 1: bolt 24 painted over and found (red)</summary>
+
+![Case 1 TestImage 1 highlight](docs/images/case1_testimage1.jpg)
+
+</details>
 
 ## Quickstart
 
