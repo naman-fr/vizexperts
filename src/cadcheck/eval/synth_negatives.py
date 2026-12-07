@@ -48,7 +48,7 @@ def _photometric(crop: U8, rng: np.random.Generator, cfg: Config) -> U8:
     x = crop.astype(np.float32) / 255.0
     x = np.power(np.clip(x, 0, 1), rng.uniform(*pc.gamma))
     x = x * rng.uniform(pc.wb_gain[0], pc.wb_gain[1], size=3).astype(np.float32)
-    out = np.clip(x * 255.0, 0, 255).astype(np.uint8)
+    out: U8 = np.asarray(np.clip(x * 255.0, 0, 255), np.uint8)
     s = rng.uniform(*pc.blur_sigma)
     if s > 0.3:
         out = np.asarray(cv2.GaussianBlur(out, (0, 0), s), np.uint8)
