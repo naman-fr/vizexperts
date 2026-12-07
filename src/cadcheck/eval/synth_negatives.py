@@ -30,7 +30,7 @@ from cadcheck.mask.sanitise import Region
 
 U8 = NDArray[np.uint8]
 KINDS_PRESENT = ("present", "present")
-KINDS_ABSENT = ("remove", "flat", "degrade", "hole")
+KINDS_ABSENT = ("flat", "degrade", "hole")
 
 
 @dataclass(frozen=True)
