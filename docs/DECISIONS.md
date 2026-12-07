@@ -42,17 +42,23 @@ pull the fit towards where it should be. With this split the acceptance table pa
 transform for evidence, the hand-set rules lost bolt 24 in TestImage 1.
 
 ## 5. Calibrated decisions with abstention (no hand-set thresholds in the default path)
-* **Data**: synthetic defects made by editing parts that the pipeline sees as present: inpaint, flat fill (like
+* **Data**: synthetic defects made by editing parts that the pipeline sees as present: flat fill (like
   TestImage 1), smooth noise (like TestImage 3) and an empty bolt hole (like case 2), plus photometric jitter
   and a random shift of the expected outline. Per-pixel noise was dropped: it fired the edge detector everywhere
-  and made "degraded" parts look present.
-* **Model**: logistic regression per class on the five evidence values.
+  and made "degraded" parts look present. Inpainted removals were dropped too: inpainting a bolt head from its
+  surroundings fills it with the bright washer, a blob no real missing bolt looks like, and it taught the model to
+  ignore the centre-brightness cue. That change was made after inspecting the misses on the real photos (2 of 5
+  found before, 4 of 5 after, in leave-one-assembly-out), so the benchmark is not fully blind.
+* **Cues**: the five E1-E3 values plus centre-versus-ring brightness (mean L* of the inner half of the part, by
+  distance to its outline, minus the ring). On the real photos it is +9 to +43 for present bolt heads and -2 to
+  -19 for the four missing ones.
+* **Model**: logistic regression per class on the six evidence values.
 * **Thresholds**: cross-conformal by seed part. `tau_hi` keeps the out-of-fold false-alarm rate on present parts
   ≤ β = 5 %, `tau_lo` keeps the rate of absent parts called present ≤ α = 5 %. Between them: `UNCERTAIN`.
   Classes with enough data get their own thresholds, so poorly separated classes (washers) do not widen the band
-  of well separated ones (bolt heads separate with AUC 0.99 on the synthetic samples, washers 0.89).
+  of well separated ones. With the shipped calibration, 7 % of out-of-fold bolt-head samples land in the uncertain band against 72-81 % for washers, side and small fasteners.
 * **Guards**: a class never seen in calibration, or evidence far outside the class's calibration envelope
-  (squared Mahalanobis distance > χ²₅ 0.999 quantile), returns `UNCERTAIN`. Both guards came from the
+  (squared Mahalanobis distance > χ²₆ 0.999 quantile), returns `UNCERTAIN`. Both guards came from the
   leave-one-assembly-out run: a model fitted on case 2 had never seen a washer and called all case-1 washers
   absent; another called case-1's side bolt absent because case-2 side bolts look different.
 * **Fallback**: the reference prototype's transparent rules remain available (`--rules`, and automatically when
