@@ -53,6 +53,7 @@ class EvidenceCfg(_Strict):
     inner_erode_px: int
     grad_ring_frac: float
     grad_gap_px: int
+    core_frac: float
 
 
 class ConstellationCfg(_Strict):

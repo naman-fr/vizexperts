@@ -15,7 +15,14 @@ from cadcheck.evidence.texture import texture
 from cadcheck.mask.sanitise import Region
 
 # Order matters: it is the feature order of the calibrated model.
-FEATURES: tuple[str, ...] = ("chamfer_pct", "lum_contrast", "texture_sd", "grad_ratio", "edge_density")
+FEATURES: tuple[str, ...] = (
+    "chamfer_pct",
+    "lum_contrast",
+    "core_contrast",
+    "texture_sd",
+    "grad_ratio",
+    "edge_density",
+)
 
 
 @dataclass
@@ -23,6 +30,7 @@ class PartFeatures:
     chamfer_pct: float
     chamfer0_pct: float
     lum_contrast: float
+    core_contrast: float
     texture_sd: float
     grad_ratio: float
     edge_density: float
@@ -63,6 +71,7 @@ def part_features(
         chamfer_pct=snap.chamfer_pct,
         chamfer0_pct=snap.chamfer0_pct,
         lum_contrast=lum.lum_contrast,
+        core_contrast=lum.core_contrast,
         texture_sd=lum.texture_sd,
         grad_ratio=tex.grad_ratio,
         edge_density=tex.edge_density,

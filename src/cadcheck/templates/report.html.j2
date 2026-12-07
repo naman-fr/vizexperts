@@ -35,7 +35,7 @@
 
 <h2>Visible parts</h2>
 <table>
-<tr><th>id</th><th>name</th><th>class</th><th>verdict</th><th>P(absent)</th><th>CAD</th><th>photo</th><th>edge distance (% diam)</th><th>brightness vs ring</th><th>texture sd</th></tr>
+<tr><th>id</th><th>name</th><th>class</th><th>verdict</th><th>P(absent)</th><th>CAD</th><th>photo</th><th>edge distance (% diam)</th><th>brightness vs ring</th><th>centre vs ring</th><th>texture sd</th></tr>
 {% for p in parts %}
 <tr>
  <td>{{ p.stencil }}</td><td>{{ p.name }}</td><td>{{ p.cls }}</td>
@@ -45,8 +45,8 @@
  <td>{% if crops[p.stencil] %}<img class="crop" src="{{ crops[p.stencil][1] }}" alt="photo crop {{ p.stencil }}">{% endif %}</td>
  {% if p.evidence %}
  <td><span class="bar"><i style="width:{{ [p.evidence.chamfer_pct * 3, 100]|min }}%"></i></span> {{ p.evidence.chamfer_pct }}</td>
- <td>{{ p.evidence.lum_contrast }}</td><td>{{ p.evidence.texture_sd }}</td>
- {% else %}<td colspan="3" class="muted">{{ p.reason or "" }}</td>{% endif %}
+ <td>{{ p.evidence.lum_contrast }}</td><td>{{ p.evidence.core_contrast }}</td><td>{{ p.evidence.texture_sd }}</td>
+ {% else %}<td colspan="4" class="muted">{{ p.reason or "" }}</td>{% endif %}
 </tr>
 {% endfor %}
 </table>

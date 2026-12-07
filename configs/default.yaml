@@ -52,6 +52,8 @@ evidence:
   inner_erode_px: 5
   grad_ring_frac: 0.6
   grad_gap_px: 5
+  # Core of a part = pixels farther than core_frac * (max distance) from its outline.
+  core_frac: 0.5
 
 registration:
   enabled: true
@@ -138,8 +140,8 @@ calibration:
   cv_folds: 5
   min_class_oof: 20
   # Out-of-distribution guard: a part whose evidence has squared Mahalanobis distance above ood_d2 from its
-  # class's calibration samples is UNCERTAIN (20.5 = chi-square 0.999 quantile, 5 features).
-  ood_d2: 20.5
+  # class's calibration samples is UNCERTAIN (22.46 = chi-square 0.999 quantile, 6 features).
+  ood_d2: 22.46
   envelope_ridge: 0.1
   photometric:
     gamma: [0.75, 1.35]

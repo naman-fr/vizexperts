@@ -118,6 +118,7 @@ def analyse(asm: Assembly, cfg: Config, decider: Decider, tag: str, use_registra
                 evidence=EvidenceOut(
                     chamfer_pct=_r(f.chamfer_pct),
                     lum_contrast=_r(f.lum_contrast, 1),
+                    core_contrast=_r(f.core_contrast, 1),
                     texture_sd=_r(f.texture_sd, 1),
                     grad_ratio=_r(f.grad_ratio),
                     edge_density=_r(f.edge_density, 3),

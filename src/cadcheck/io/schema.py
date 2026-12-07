@@ -30,6 +30,7 @@ class Registration(_M):
 class EvidenceOut(_M):
     chamfer_pct: float | None = None
     lum_contrast: float | None = None
+    core_contrast: float | None = None
     texture_sd: float | None = None
     grad_ratio: float | None = None
     edge_density: float | None = None

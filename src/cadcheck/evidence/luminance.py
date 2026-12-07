@@ -16,6 +16,7 @@ class LumResult:
     lum_contrast: float
     texture_sd: float
     valid: bool
+    core_contrast: float = 0.0
 
 
 def luminance_contrast(roi: Roi, dx: int, dy: int, cfg: EvidenceCfg) -> LumResult:
@@ -28,4 +29,10 @@ def luminance_contrast(roi: Roi, dx: int, dy: int, cfg: EvidenceCfg) -> LumResul
     if not inner.any() or not ring.any():
         return LumResult(0.0, 0.0, False)
     vals = roi.L[inner]
-    return LumResult(float(vals.mean() - roi.L[ring].mean()), float(vals.std()), True)
+    ring_mean = float(roi.L[ring].mean())
+    # Core = the inner half of the part by distance to its outline. A bolt head is brightest in the middle;
+    # an empty hole or a painted-over patch is not, even when a bright washer rim still surrounds it.
+    dist = cv2.distanceTransform(m, cv2.DIST_L2, 3)
+    core = dist > cfg.core_frac * float(dist.max())
+    core_c = float(roi.L[core].mean() - ring_mean) if core.any() else float(vals.mean() - ring_mean)
+    return LumResult(float(vals.mean() - ring_mean), float(vals.std()), True, core_c)

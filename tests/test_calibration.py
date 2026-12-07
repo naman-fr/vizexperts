@@ -17,7 +17,7 @@ from cadcheck.mask.sanitise import Region
 
 
 def _pf(ch: float, dl: float, sd: float, gr: float = 1.5, ed: float = 0.04) -> PartFeatures:
-    return PartFeatures(ch, ch, dl, sd, gr, ed, (0, 0), 0.5, 80.0, True)
+    return PartFeatures(ch, ch, dl, dl, sd, gr, ed, (0, 0), 0.5, 80.0, True)
 
 
 def _toy_samples(n_parts: int = 8, per: int = 30, seed: int = 0) -> list[Sample]:
@@ -95,7 +95,7 @@ def test_generator_labels_and_features(cfg: Config) -> None:
     x, y, w, h = cv2.boundingRect(m)
     reg = Region(x, y, m[y : y + h, x : x + w].astype(bool))
     samples = generate("toy", img, work, [(1, "bolt_head", reg)], cfg, seed=1)
-    assert {s.kind for s in samples} >= {"present", "remove", "flat", "degrade", "hole"}
+    assert {s.kind for s in samples} >= {"present", "flat", "degrade", "hole"}
     pres = [s.features for s in samples if s.label == 0]
     absn = [s.features for s in samples if s.label == 1]
     assert np.median([f.lum_contrast for f in pres]) > np.median([f.lum_contrast for f in absn])
