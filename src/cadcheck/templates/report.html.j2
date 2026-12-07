@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CADCheck report: {{ r.tag }}</title>
+<style>
+ :root { --ok:#1f9d3a; --bad:#d0312d; --unc:#c98a00; --muted:#6b7280; --line:#e5e7eb; }
+ body { font: 14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; margin: 24px; color:#111827; }
+ h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 28px 0 8px; }
+ .muted { color: var(--muted); }
+ .chips span { display:inline-block; padding:3px 10px; border-radius:12px; margin-right:6px; font-weight:600; }
+ .PRESENT { color: var(--ok); } .ABSENT { color: var(--bad); } .UNCERTAIN { color: var(--unc); }
+ .chip-PRESENT { background:#e7f6eb; color:var(--ok);} .chip-ABSENT{background:#fde8e8;color:var(--bad);}
+ .chip-UNCERTAIN{background:#fdf3dc;color:var(--unc);} .chip-HIDDEN{background:#f3f4f6;color:var(--muted);}
+ table { border-collapse: collapse; width: 100%; } th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align:left; vertical-align: middle; }
+ th { font-weight: 600; background:#f9fafb; }
+ img.crop { height: 110px; border:1px solid var(--line); border-radius:4px; }
+ .bar { background:#f3f4f6; width:120px; height:8px; border-radius:4px; display:inline-block; vertical-align:middle; }
+ .bar i { display:block; height:8px; border-radius:4px; background:#6b7280; }
+ .overview img { max-width: 100%; border:1px solid var(--line); }
+ code { font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>{{ r.tag }}</h1>
+<div class="muted">photo <code>{{ r.real }}</code> · CAD <code>{{ r.cad or "-" }}</code> · mask <code>{{ r.mask or "-" }}</code> · {{ r.image_size[0] }}×{{ r.image_size[1] }} · decision model: {{ r.decision_model }}</div>
+<p class="chips">
+ <span class="chip-PRESENT">present {{ r.summary.present }}</span>
+ <span class="chip-ABSENT">absent {{ r.summary.absent }}</span>
+ <span class="chip-UNCERTAIN">uncertain {{ r.summary.uncertain }}</span>
+ <span class="chip-HIDDEN">not visible from this view {{ r.summary.not_visible_in_view }}</span>
+</p>
+{% if r.registration %}<p class="muted">Registration: {{ r.registration.method }} (dx {{ r.registration.dx }}, dy {{ r.registration.dy }}, scale {{ r.registration.scale }}, rotation {{ r.registration.rotation_deg }}°){% if r.registration.residual_px is not none %}, part residual {{ r.registration.residual_px }} px{% endif %}.</p>{% endif %}
+<div class="overview"><img src="{{ side_by_side }}" alt="CAD (left) and photo (right) with verdict outlines"></div>
+
+<h2>Visible parts</h2>
+<table>
+<tr><th>id</th><th>name</th><th>class</th><th>verdict</th><th>P(absent)</th><th>CAD</th><th>photo</th><th>edge distance (% diam)</th><th>brightness vs ring</th><th>texture sd</th></tr>
+{% for p in parts %}
+<tr>
+ <td>{{ p.stencil }}</td><td>{{ p.name }}</td><td>{{ p.cls }}</td>
+ <td class="{{ p.status }}"><b>{{ p.status }}</b><div class="muted">{{ p.decided_by or "" }}</div></td>
+ <td>{{ "%.3f"|format(p.p_absent) if p.p_absent is not none else "-" }}</td>
+ <td>{% if crops[p.stencil] %}<img class="crop" src="{{ crops[p.stencil][0] }}" alt="CAD crop {{ p.stencil }}">{% endif %}</td>
+ <td>{% if crops[p.stencil] %}<img class="crop" src="{{ crops[p.stencil][1] }}" alt="photo crop {{ p.stencil }}">{% endif %}</td>
+ {% if p.evidence %}
+ <td><span class="bar"><i style="width:{{ [p.evidence.chamfer_pct * 3, 100]|min }}%"></i></span> {{ p.evidence.chamfer_pct }}</td>
+ <td>{{ p.evidence.lum_contrast }}</td><td>{{ p.evidence.texture_sd }}</td>
+ {% else %}<td colspan="3" class="muted">{{ p.reason or "" }}</td>{% endif %}
+</tr>
+{% endfor %}
+</table>
+
+<h2>Not visible from this view ({{ hidden|length }})</h2>
+<p class="muted">These parts have no stable pixels in the CAD mask for this camera pose (hidden, occluded or inside the assembly). They are neither present nor absent; another view is needed.</p>
+<p>{% for p in hidden %}<code>{{ p.stencil }} {{ p.name }}</code>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+{% if r.registration %}<h2>Registration log</h2><ul class="muted">{% for n in r.registration.notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+</body>
+</html>

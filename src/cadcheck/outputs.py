@@ -9,6 +9,7 @@ import numpy as np
 from cadcheck.config import Config
 from cadcheck.io.adapter import Assembly
 from cadcheck.pipeline import Analysis
+from cadcheck.render.html_report import write_html
 from cadcheck.render.overlay import draw, legend_text, save_jpg, side_by_side
 
 
@@ -35,7 +36,8 @@ def write_outputs(an: Analysis, asm: Assembly, cfg: Config, out: Path) -> dict[s
     paths["side"] = out / f"{tag}_side_by_side.jpg"
     save_jpg(paths["real"], real, cfg.render)
     save_jpg(paths["cad"], cad, cfg.render)
-    save_jpg(paths["side"], side_by_side(cad, real), cfg.render)
+    sbs = side_by_side(cad, real)
+    save_jpg(paths["side"], sbs, cfg.render)
     lines = [legend_text(an.report), f"decision model: {an.report.decision_model}"]
     if an.report.registration is not None:
         r = an.report.registration
@@ -56,4 +58,5 @@ def write_outputs(an: Analysis, asm: Assembly, cfg: Config, out: Path) -> dict[s
         lines.append(f"{p.stencil:3d} {p.status:20s} {p.cls:15s} {p.name[:40]}{extra}{mis}")
     paths["summary"] = out / f"{tag}_summary.txt"
     paths["summary"].write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    paths["html"] = write_html(an.report, asm, cfg, out, an.real_regions, cad_regions, sbs)
     return paths
