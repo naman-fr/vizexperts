@@ -44,6 +44,8 @@ evidence:
   # Local snap search radius = search_frac * equivalent diameter (min search_min_px).
   search_frac: 0.45
   search_min_px: 6
+  # Anchors (housing) are only checked near the registered position.
+  anchor_search_frac: 0.03
   # Ring around the part used as local background reference.
   ring_frac: 0.7
   ring_gap_px: 9
@@ -82,6 +84,8 @@ registration:
     max_shift_frac: 0.03
 
 misplacement:
+  # Off until registration removes the global pose error (otherwise every part looks displaced).
+  enabled: false
   # A part is MISPLACED if, after global registration, its best local fit is further
   # than this fraction of its own diameter from the expected location ...
   max_offset_frac: 0.30

@@ -6,11 +6,15 @@ from pathlib import Path
 
 import typer
 
-from cadcheck.config import load_class_overrides, load_config
-from cadcheck.io.adapter import discover, load_mask_ids, load_parts
+from cadcheck.config import Config, load_class_overrides, load_config
+from cadcheck.decide.base import Decider, RulesDecider
+from cadcheck.io.adapter import discover, load_assembly, load_mask_ids, load_parts
 from cadcheck.logutil import setup_logging
 from cadcheck.mask.classes import assign_classes
 from cadcheck.mask.sanitise import clean_parts
+from cadcheck.outputs import write_outputs
+from cadcheck.pipeline import analyse, default_tag
+from cadcheck.render.overlay import legend_text
 
 app = typer.Typer(add_completion=False, no_args_is_help=True, help="CAD-vs-real part presence checker")
 
@@ -49,6 +53,47 @@ def inspect(
             typer.echo(f"{pr.stencil:3d} {pr.meta.name[:40]:40s} {pr.raw_px:8d} {0:8d} {'-':>22} {'-':>14}  NO")
     nv = sum(not p.visible for p in parts)
     typer.echo(f"visible: {len(parts) - nv}   not visible in this view: {nv}")
+
+
+def _pick_decider(cfg: Config, rules: bool) -> Decider:
+    return RulesDecider(cfg.rules)
+
+
+@app.command()
+def run(
+    case: Path | None = typer.Option(None, "--case", help="Case directory (auto-discovers files)"),
+    real: list[Path] = typer.Option([], "--real", help="Photo(s) to check; default: every photo in --case"),
+    mask: Path | None = typer.Option(None, "--mask", help="Stencil mask (overrides discovery)"),
+    json_path: Path | None = typer.Option(None, "--json", help="Part list JSON (overrides discovery)"),
+    cad: Path | None = typer.Option(None, "--cad", help="CAD render (overrides discovery)"),
+    out: Path = typer.Option(Path("out"), "--out", help="Output directory"),
+    tag: str | None = typer.Option(None, "--tag", help="Output name prefix (single photo only)"),
+    config: Path | None = typer.Option(None, "--config", help="YAML merged over configs/default.yaml"),
+    no_register: bool = typer.Option(False, "--no-register", help="Skip registration (identity transform)"),
+    rules: bool = typer.Option(False, "--rules", help="Force the hand-set rule fallback"),
+    verbose: bool = typer.Option(False, "--verbose", "-v"),
+) -> None:
+    """Check every visible part of the assembly in one or more photos."""
+    setup_logging(verbose)
+    cfg = load_config(config)
+    root = case
+    if case is not None:
+        files = discover(case)
+        mask = mask or files.mask
+        json_path = json_path or files.json
+        cad = cad or files.cad
+        real = real or list(files.reals)
+    if mask is None or json_path is None or not real:
+        raise typer.BadParameter("give --case, or all of --mask, --json and --real")
+    if tag is not None and len(real) > 1:
+        raise typer.BadParameter("--tag only works with a single --real")
+    decider = _pick_decider(cfg, rules)
+    for rp in real:
+        asm = load_assembly(mask, json_path, rp, cad, cfg.ingest.aspect_tolerance)
+        t = tag or default_tag(rp, root if root is not None else rp.parent)
+        an = analyse(asm, cfg, decider, t, use_registration=not no_register)
+        paths = write_outputs(an, asm, cfg, out)
+        typer.echo(f"{legend_text(an.report)}   [{an.runtime_s:.1f} s] -> {paths['json']}")
 
 
 def main() -> None:  # pragma: no cover

@@ -55,6 +55,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 markers = ["data: needs the AI_sample_CAD dataset (skipped when absent)", "slow: takes more than a few seconds"]
 
 [tool.coverage.run]

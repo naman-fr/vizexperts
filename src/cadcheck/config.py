@@ -47,6 +47,7 @@ class WorkCfg(_Strict):
 class EvidenceCfg(_Strict):
     search_frac: float
     search_min_px: int
+    anchor_search_frac: float
     ring_frac: float
     ring_gap_px: int
     inner_erode_px: int
@@ -87,6 +88,7 @@ class RegistrationCfg(_Strict):
 
 
 class MisplacementCfg(_Strict):
+    enabled: bool
     max_offset_frac: float
     max_chamfer_pct: float
     search_frac: float
