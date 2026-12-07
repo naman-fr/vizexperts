@@ -168,9 +168,3 @@ render:
     UNCERTAIN: [250, 190, 0]
     MISPLACED: [255, 110, 0]
   crop_context_frac: 0.3
-
-vlm:
-  enabled: false
-  min_confidence: 0.8
-  context_frac: 0.3
-  cache_dir: .cache/vlm

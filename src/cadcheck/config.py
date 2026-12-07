@@ -157,13 +157,6 @@ class RenderCfg(_Strict):
     crop_context_frac: float
 
 
-class VlmCfg(_Strict):
-    enabled: bool
-    min_confidence: float
-    context_frac: float
-    cache_dir: str
-
-
 class Config(_Strict):
     ingest: IngestCfg
     mask: MaskCfg
@@ -176,7 +169,6 @@ class Config(_Strict):
     decision: DecisionCfg
     calibration: CalibrationCfg
     render: RenderCfg
-    vlm: VlmCfg
 
 
 def config_dir() -> Path:
