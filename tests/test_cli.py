@@ -44,6 +44,7 @@ def test_inspect_and_run(tmp_path: Path) -> None:
         "summary.txt",
     ):
         assert (out / f"t_{suffix}").exists(), suffix
+    assert "t_report.html" in (out / "index_t.html").read_text()
     rep = json.loads((out / "t_report.json").read_text())
     st = {p["stencil"]: p["status"] for p in rep["parts"]}
     assert st[9] == "NOT_VISIBLE_IN_VIEW"

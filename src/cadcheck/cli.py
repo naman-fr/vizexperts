@@ -16,6 +16,7 @@ from cadcheck.mask.classes import assign_classes
 from cadcheck.mask.sanitise import clean_parts
 from cadcheck.outputs import write_outputs
 from cadcheck.pipeline import analyse, default_tag
+from cadcheck.render.index import Entry, write_index
 from cadcheck.render.overlay import legend_text
 
 log = logging.getLogger("cadcheck")
@@ -136,12 +137,16 @@ def run(
     if tag is not None and len(real) > 1:
         raise typer.BadParameter("--tag only works with a single --real")
     decider = _pick_decider(cfg, rules, calibration)
+    entries: list[Entry] = []
     for rp in real:
         asm = load_assembly(mask, json_path, rp, cad, cfg.ingest.aspect_tolerance)
         t = tag or default_tag(rp, root if root is not None else rp.parent)
         an = analyse(asm, cfg, decider, t, use_registration=not no_register)
         paths = write_outputs(an, asm, cfg, out)
+        entries.append(Entry(an.report, paths["html"].name, paths["real"].name))
         typer.echo(f"{legend_text(an.report)}   [{an.runtime_s:.1f} s] -> {paths['json']}")
+    idx = write_index(out / f"index_{entries[0].report.tag}.html" if len(entries) == 1 else out / "index.html", entries)
+    typer.echo(f"overview: {idx}")
 
 
 def main() -> None:  # pragma: no cover
