@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from cadcheck.config import Config, load_config
+from cadcheck.config import Config, config_dir, load_config
 from cadcheck.decide.base import Decider, RulesDecider
+from cadcheck.decide.fusion import Calibration, FusionDecider
 from cadcheck.io.adapter import Assembly, load_assembly
 from cadcheck.pipeline import Analysis, analyse
 from tests.acceptance import ACCEPTANCE, check
@@ -61,3 +62,30 @@ def test_washers_on_unedited_image_not_absent(data_dir: Path, cfg: Config) -> No
     for p in an.report.parts:
         if p.cls in ("washer", "small_fastener"):
             assert p.status != "ABSENT"
+
+
+@pytest.mark.parametrize(("sub", "photo", "absent", "present", "_na", "ambiguous"), ACCEPTANCE)
+def test_calibrated_model_never_confidently_wrong(
+    data_dir: Path,
+    cfg: Config,
+    sub: str,
+    photo: str,
+    absent: set[int],
+    present: set[int],
+    _na: None,
+    ambiguous: set[int],
+) -> None:
+    """The shipped calibration may abstain (UNCERTAIN) but must not call a present part ABSENT or an
+    absent part PRESENT, and must keep the hidden-part counts."""
+    cal_path = config_dir() / "calibration.json"
+    if not cal_path.exists():
+        pytest.skip("no configs/calibration.json")
+    an = run_one(data_dir, cfg, FusionDecider(Calibration.load(cal_path), cfg.rules), sub, photo)
+    status = {p.stencil: p.status for p in an.report.parts}
+    for s in absent:
+        assert status[s] in ("ABSENT", "UNCERTAIN"), (s, status[s])
+    for s, st in status.items():
+        if st == "ABSENT":
+            assert s in absent or s in ambiguous, s
+    errs = [e for e in check(sub, set(), set(), set(), status) if e.startswith("NOT_VISIBLE")]
+    assert errs == []
