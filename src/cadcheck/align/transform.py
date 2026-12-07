@@ -24,6 +24,9 @@ class Transform:
     notes: list[str] = field(default_factory=list)
     anchor_chamfer: float | None = None
     residual_px: float | None = None
+    # Anchor-level (global) part of H, before the part-constellation stage. Presence evidence uses this so
+    # that the parts being judged do not define their own expected position.
+    H_global: F64 = field(default_factory=lambda: np.eye(3))
 
     def apply(self, pts: F64) -> F64:
         p = np.asarray(pts, np.float64).reshape(-1, 1, 2)
@@ -33,12 +36,6 @@ class Transform:
         """(dx, dy, scale, rotation_deg) of the similarity closest to H at the origin."""
         a, b = float(self.H[0, 0]), float(self.H[1, 0])
         return float(self.H[0, 2]), float(self.H[1, 2]), math.hypot(a, b), math.degrees(math.atan2(b, a))
-
-    def compose(self, other: F64) -> Transform:
-        """Return ``other @ self`` (apply self first, then other)."""
-        return Transform(
-            other @ self.H, self.method, list(self.stages), list(self.notes), self.anchor_chamfer, self.residual_px
-        )
 
 
 def scale_matrix(s: float) -> F64:
