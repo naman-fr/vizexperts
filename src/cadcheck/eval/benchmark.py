@@ -115,6 +115,10 @@ def evaluate(
     return rows, per_photo
 
 
+def _thr(cal: Calibration) -> dict[str, list[float]]:
+    return {k: [round(v[0], 3), round(v[1], 3)] for k, v in sorted(cal.thresholds.items())}
+
+
 def loao(cases: list[Path], cfg: Config, out: Path) -> dict[str, Any]:
     """For each case: calibrate on synthetic edits of the *other* cases, evaluate on this case's photos."""
     labels = load_labels()
@@ -133,8 +137,7 @@ def loao(cases: list[Path], cfg: Config, out: Path) -> dict[str, Any]:
         fold: dict[str, Any] = {
             "held_out": held.name,
             "trained_on": [c.name for c in train],
-            "tau_lo": cal.tau_lo,
-            "tau_hi": cal.tau_hi,
+            "thresholds": _thr(cal),
             "calibration_meta": cal.meta,
             "variants": {},
         }
@@ -153,8 +156,7 @@ def loao(cases: list[Path], cfg: Config, out: Path) -> dict[str, Any]:
         result.setdefault("same_assembly", []).append(
             {
                 "case": case.name,
-                "tau_lo": cal.tau_lo,
-                "tau_hi": cal.tau_hi,
+                "thresholds": _thr(cal),
                 "overall": summarise(rows),
                 "photos": per_photo,
                 "calibration_meta": cal.meta,
@@ -188,7 +190,7 @@ def markdown_summary(result: dict[str, Any]) -> str:
     for fold in result["folds"]:
         lines.append(
             f"Held out **{fold['held_out']}** (calibrated on {', '.join(fold['trained_on'])}): "
-            f"tau_lo={fold['tau_lo']:.3f}, tau_hi={fold['tau_hi']:.3f}"
+            f"thresholds (tau_lo, tau_hi) {fold['thresholds']}"
         )
         for name, v in fold["variants"].items():
             for ph in v["photos"]:
