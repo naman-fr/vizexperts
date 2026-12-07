@@ -39,7 +39,10 @@ def _r(x: float, n: int = 2) -> float:
     return float(round(x, n))
 
 
-def _placement(f: PartFeatures, cfg: Config) -> Placement:
+def _placement(f: PartFeatures | None, cfg: Config) -> Placement | None:
+    """Residual placement after full (part-level) registration; the wide snap looks for a displaced part."""
+    if f is None:
+        return None
     ox, oy = f.offset_full
     d_full = f.diam_work / f.scale
     frac = float(np.hypot(ox, oy) / max(d_full, 1.0))
@@ -83,9 +86,9 @@ def analyse(asm: Assembly, cfg: Config, decider: Decider, tag: str, use_registra
         reg = pr.region()
         real_reg = warp_region(reg, tf.H, 1.0)
         an.real_regions[pr.stencil] = real_reg
-        reg_work = warp_region(reg, tf.H, work.scale)
+        reg_work = warp_region(reg, tf.H_global, work.scale)
         anchor = pr.role == "anchor"
-        f = part_features(work, reg_work, cfg, anchor=anchor, wide=cfg.misplacement.enabled and not anchor)
+        f = part_features(work, reg_work, cfg, anchor=anchor)
         if f is None:
             out.append(
                 PartOut(
@@ -119,7 +122,11 @@ def analyse(asm: Assembly, cfg: Config, decider: Decider, tag: str, use_registra
                     grad_ratio=_r(f.grad_ratio),
                     edge_density=_r(f.edge_density, 3),
                 ),
-                placement=None if anchor else _placement(f, cfg),
+                placement=None
+                if anchor
+                else _placement(
+                    part_features(work, warp_region(reg, tf.H, work.scale), cfg, wide=cfg.misplacement.enabled), cfg
+                ),
             )
         )
     dx, dy, s, rot = tf.params()

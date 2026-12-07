@@ -61,14 +61,19 @@ registration:
   coarse_translation_frac: 0.25
   coarse_dt_cap: 40.0
   # Accept coarse result only if mean chamfer (coarse px) is below this and scale is inside the range.
-  coarse_max_chamfer: 4.0
+  # Every stage must also not worsen the parts' edge fit (see align/register.py).
+  coarse_max_chamfer: 8.0
+  # A stage is kept only if it lowers the median part edge distance by at least this fraction.
+  # Smaller "improvements" are noise and make results flip between near-identical photos.
+  min_gain_frac: 0.03
   # Part-constellation refinement: robust similarity fit on per-part local snaps.
   constellation:
     enabled: true
     min_parts: 4
-    ransac_reproj_frac: 0.008
-    max_iters: 2000
-    confidence: 0.995
+    # Inlier threshold for the pairwise-hypothesis search (fraction of image width).
+    inlier_frac: 0.008
+    # Snap -> fit -> re-snap rounds.
+    rounds: 2
     # Use only parts whose snapped chamfer is a good edge fit (percent of diameter).
     max_snap_chamfer_pct: 12.0
     # Reject the fit if it moves the anchor centroid by more than this fraction of W.
@@ -77,14 +82,17 @@ registration:
     max_rotation_deg: 5.0
   ecc:
     enabled: true
-    max_iters: 60
+    # Translation-only ECC on edge-proximity maps, restricted to a band around the anchor boundary.
+    max_iters: 100
     eps: 1.0e-5
     gauss_size: 5
-    band_frac: 0.02
+    sigma_px: 8.0
+    band_sigmas: 3.0
     max_shift_frac: 0.03
 
 misplacement:
-  # Off until registration removes the global pose error (otherwise every part looks displaced).
+  # Wide-search misplacement flag. Off by default: on the provided photos the wide snap locks onto
+  # sibling parts and bedsheet texture (see docs/DECISIONS.md). Residual offsets are still reported.
   enabled: false
   # A part is MISPLACED if, after global registration, its best local fit is further
   # than this fraction of its own diameter from the expected location ...

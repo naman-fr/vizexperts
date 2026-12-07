@@ -58,9 +58,8 @@ class EvidenceCfg(_Strict):
 class ConstellationCfg(_Strict):
     enabled: bool
     min_parts: int
-    ransac_reproj_frac: float
-    max_iters: int
-    confidence: float
+    inlier_frac: float
+    rounds: int
     max_snap_chamfer_pct: float
     max_shift_frac: float
     max_scale_dev: float
@@ -72,7 +71,8 @@ class EccCfg(_Strict):
     max_iters: int
     eps: float
     gauss_size: int
-    band_frac: float
+    sigma_px: float
+    band_sigmas: float
     max_shift_frac: float
 
 
@@ -83,6 +83,7 @@ class RegistrationCfg(_Strict):
     coarse_translation_frac: float
     coarse_dt_cap: float
     coarse_max_chamfer: float
+    min_gain_frac: float
     constellation: ConstellationCfg
     ecc: EccCfg
 
