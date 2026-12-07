@@ -1,0 +1,154 @@
+# CADCheck default configuration.
+# Every numeric threshold used by the pipeline lives here or in calibration.json.
+# Sizes expressed as fractions scale with the image width/area so the same file
+# works at 6 MP and 12 MP.
+
+ingest:
+  # Max relative aspect-ratio difference tolerated before resizing the mask to the photo.
+  aspect_tolerance: 0.01
+
+mask:
+  # Morphological opening kernel = round(open_frac * W) | 1 px (about 7 px at 4032 px width).
+  open_frac: 0.0016
+  open_min_px: 3
+  # Connected components smaller than min_area_frac * H * W are anti-aliasing slivers.
+  min_area_frac: 2.5e-5
+
+classes:
+  # A component larger than this fraction of the image is an anchor (housing, cover).
+  anchor_area_frac: 0.03
+  # Ring-like parts (washers seen around a bolt head) have low solidity.
+  washer_max_solidity: 0.65
+  # Elongated parts (bolts seen from the side) have a low minor/major ellipse ratio.
+  side_max_axis_ratio: 0.35
+  # Face-on bolt heads are compact, convex and near-circular.
+  head_min_solidity: 0.85
+  head_min_circularity: 0.75
+  head_min_axis_ratio: 0.75
+
+work:
+  # Long side of the working image used for evidence (px).
+  max_long_side: 2016
+  # Canny thresholds as a function of the global median grey level of the working image.
+  canny_blur_sigma: 1.0
+  canny_low_gain: 0.4
+  canny_low_offset: 8.0
+  canny_high_gain: 1.0
+  canny_high_offset: 24.0
+  # Distance-transform cap (working px).
+  dt_cap: 30.0
+  # Extra padding around each part ROI (working px) so the DT and gradients are not cut at the crop edge.
+  roi_pad: 40
+
+evidence:
+  # Local snap search radius = search_frac * equivalent diameter (min search_min_px).
+  search_frac: 0.45
+  search_min_px: 6
+  # Ring around the part used as local background reference.
+  ring_frac: 0.7
+  ring_gap_px: 9
+  inner_erode_px: 5
+  grad_ring_frac: 0.6
+  grad_gap_px: 5
+
+registration:
+  enabled: true
+  # Coarse anchor chamfer at this fraction of full resolution.
+  coarse_scale: 0.25
+  coarse_scales: [0.94, 0.96, 0.98, 1.0, 1.02, 1.04, 1.06]
+  coarse_translation_frac: 0.25
+  coarse_dt_cap: 40.0
+  # Accept coarse result only if mean chamfer (coarse px) is below this and scale is inside the range.
+  coarse_max_chamfer: 4.0
+  # Part-constellation refinement: robust similarity fit on per-part local snaps.
+  constellation:
+    enabled: true
+    min_parts: 4
+    ransac_reproj_frac: 0.008
+    max_iters: 2000
+    confidence: 0.995
+    # Use only parts whose snapped chamfer is a good edge fit (percent of diameter).
+    max_snap_chamfer_pct: 12.0
+    # Reject the fit if it moves the anchor centroid by more than this fraction of W.
+    max_shift_frac: 0.03
+    max_scale_dev: 0.06
+    max_rotation_deg: 5.0
+  ecc:
+    enabled: true
+    max_iters: 60
+    eps: 1.0e-5
+    gauss_size: 5
+    band_frac: 0.02
+    max_shift_frac: 0.03
+
+misplacement:
+  # A part is MISPLACED if, after global registration, its best local fit is further
+  # than this fraction of its own diameter from the expected location ...
+  max_offset_frac: 0.30
+  # ... and the evidence says the part is clearly there at the snapped location.
+  max_chamfer_pct: 12.0
+  # Wide search used only for misplacement evidence (fraction of diameter).
+  search_frac: 1.6
+
+rules:
+  # Transparent fallback used only when no calibration.json is available.
+  # Hand-set on the development images; see docs/DECISIONS.md.
+  anchor_max_chamfer_pct: 8.0
+  flat_max_lum_contrast: 3.0
+  flat_max_texture_sd: 16.0
+  edge_miss_chamfer_pct:
+    washer: 22.0
+    default: 18.0
+  weak_max_lum_contrast: 6.0
+  weak_max_texture_sd: 22.0
+  weak_chamfer_pct:
+    washer: 17.0
+    default: 15.0
+  confidence_strong: 0.95
+  confidence_single: 0.75
+  confidence_weak: 0.5
+  confidence_present: 0.9
+
+decision:
+  # Target false-"present" rate on absent parts for the conformal lower threshold.
+  alpha: 0.05
+  # Target false-alarm rate on present parts for the conformal upper threshold.
+  beta: 0.05
+
+calibration:
+  seed: 7
+  # Synthetic variants generated per verified-present part.
+  variants_per_part: 24
+  logreg_c: 0.5
+  min_class_samples: 40
+  conformal_holdout_frac: 0.4
+  photometric:
+    gamma: [0.75, 1.35]
+    wb_gain: [0.9, 1.1]
+    blur_sigma: [0.0, 1.2]
+    jpeg_quality: [60, 95]
+  removal:
+    dilate_frac: 0.12
+    flat_offset_levels: 6
+  displacement:
+    min_frac: 0.3
+    max_frac: 1.5
+  # Simulated residual registration error applied to the expected mask (fraction of diameter).
+  mask_jitter_frac: 0.12
+
+render:
+  max_long_side: 2016
+  jpeg_quality: 88
+  fill_alpha: 0.35
+  colors:
+    PRESENT: [40, 200, 60]
+    ABSENT: [230, 40, 40]
+    UNCERTAIN: [250, 190, 0]
+    MISPLACED: [255, 110, 0]
+  crop_context_frac: 0.3
+
+vlm:
+  enabled: false
+  min_confidence: 0.8
+  context_frac: 0.3
+  cache_dir: .cache/vlm

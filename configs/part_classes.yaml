@@ -1,0 +1,7 @@
+# Optional per-dataset overrides of the geometric part class.
+# Keys are either "stencil:<id>" or a regex matched against the part name.
+# Allowed classes: anchor, washer, bolt_head, side_fastener, small_fastener
+# Example:
+#   "stencil:16": small_fastener
+#   "(?i)washer": washer
+overrides: {}
